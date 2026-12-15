@@ -14,6 +14,8 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    primary: '#4F46E5',
+    onPrimary: '#ffffff',
   },
   dark: {
     text: '#ffffff',
@@ -21,8 +23,19 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    primary: '#818CF8',
+    onPrimary: '#0B0B14',
   },
 } as const;
+
+/** Page colors inside the reader. Independent of the app's light/dark mode. */
+export const ReadingThemes = {
+  light: { background: '#FFFFFF', text: '#1C1C1E' },
+  sepia: { background: '#F8F1E3', text: '#4F321C' },
+  dark: { background: '#121212', text: '#C9C9C9' },
+} as const;
+
+export type ReadingTheme = keyof typeof ReadingThemes;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 

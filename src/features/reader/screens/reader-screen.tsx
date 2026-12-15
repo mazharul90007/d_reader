@@ -1,0 +1,62 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { documentsRepository } from '@/services/documents/documents-repository';
+import type { DocumentItem } from '@/types/document';
+
+import { readerRegistry } from '../core/registry';
+
+type Result = { id: string; document: DocumentItem | null };
+
+export function ReaderScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [result, setResult] = useState<Result | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    documentsRepository
+      .getById(id)
+      .catch(() => null)
+      .then((document) => {
+        if (active) setResult({ id, document });
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (result?.id !== id) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  const { document } = result;
+  if (!document) {
+    return (
+      <View style={styles.center}>
+        <ThemedText>Document not found.</ThemedText>
+      </View>
+    );
+  }
+
+  const { Reader } = readerRegistry[document.format];
+  return (
+    <>
+      <Stack.Screen options={{ title: document.title }} />
+      <Reader document={document} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
