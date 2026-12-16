@@ -1,0 +1,107 @@
+Starting project at /Users/sourabh/Desktop/Sourabh/App/project/DReader
+Using src/app as the root directory for Expo Router.
+React Compiler enabled
+Starting Metro Bundler
+
+Waiting on http://localhost:8097
+
+Logs for your project will appear below.
+Android Bundled 1238ms node_modules/.pnpm/expo-router@58.1.0_fa28c6ba3d22230dc412a810ddd0b0b0/node_modules/expo-router/entry.js (2042 modules)
+DOM Bundled 620ms src/features/reader/formats/pdf/pdf-renderer.tsx (212 modules)
+Web  ERROR  [Error: Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.] 
+
+Code: dom-entry.js
+[0m [90m 38 |[39m [36mexport[39m [36mfunction[39m registerDOMComponent([33mAppModule[39m) {
+ [90m 39 |[39m     [36mif[39m ([36mtypeof[39m window[33m.[39m$$EXPO_DOM_HOST_OS [33m===[39m [32m'undefined'[39m) {
+[31m[1m>[22m[39m[90m 40 |[39m         [36mthrow[39m [36mnew[39m [33mError[39m([32m'Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.'[39m)[33m;[39m
+ [90m    |[39m               [31m[1m^[22m[39m
+ [90m 41 |[39m     }
+ [90m 42 |[39m     process[33m.[39menv[33m.[39m[33mEXPO_DOM_HOST_OS[39m [33m=[39m window[33m.[39m$$EXPO_DOM_HOST_OS[33m;[39m
+ [90m 43 |[39m     [36mfunction[39m [33mDOMComponentRoot[39m(props) {[0m
+Call Stack
+  registerDOMComponent (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/build/dom/dom-entry.js:40:15)
+  <global> (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/dom/entry.js:1:30)
+DOM Bundled 22ms src/features/reader/formats/pdf/pdf-renderer.tsx (1 module)
+Web  ERROR  [Error: Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.] 
+
+Code: dom-entry.js
+[0m [90m 38 |[39m [36mexport[39m [36mfunction[39m registerDOMComponent([33mAppModule[39m) {
+ [90m 39 |[39m     [36mif[39m ([36mtypeof[39m window[33m.[39m$$EXPO_DOM_HOST_OS [33m===[39m [32m'undefined'[39m) {
+[31m[1m>[22m[39m[90m 40 |[39m         [36mthrow[39m [36mnew[39m [33mError[39m([32m'Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.'[39m)[33m;[39m
+ [90m    |[39m               [31m[1m^[22m[39m
+ [90m 41 |[39m     }
+ [90m 42 |[39m     process[33m.[39menv[33m.[39m[33mEXPO_DOM_HOST_OS[39m [33m=[39m window[33m.[39m$$EXPO_DOM_HOST_OS[33m;[39m
+ [90m 43 |[39m     [36mfunction[39m [33mDOMComponentRoot[39m(props) {[0m
+Call Stack
+  registerDOMComponent (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/build/dom/dom-entry.js:40:15)
+  <global> (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/dom/entry.js:1:30)
+DOM Bundled 18ms src/features/reader/formats/pdf/pdf-renderer.tsx (1 module)
+Web  ERROR  [Error: Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.] 
+
+Code: dom-entry.js
+[0m [90m 38 |[39m [36mexport[39m [36mfunction[39m registerDOMComponent([33mAppModule[39m) {
+ [90m 39 |[39m     [36mif[39m ([36mtypeof[39m window[33m.[39m$$EXPO_DOM_HOST_OS [33m===[39m [32m'undefined'[39m) {
+[31m[1m>[22m[39m[90m 40 |[39m         [36mthrow[39m [36mnew[39m [33mError[39m([32m'Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.'[39m)[33m;[39m
+ [90m    |[39m               [31m[1m^[22m[39m
+ [90m 41 |[39m     }
+ [90m 42 |[39m     process[33m.[39menv[33m.[39m[33mEXPO_DOM_HOST_OS[39m [33m=[39m window[33m.[39m$$EXPO_DOM_HOST_OS[33m;[39m
+ [90m 43 |[39m     [36mfunction[39m [33mDOMComponentRoot[39m(props) {[0m
+Call Stack
+  registerDOMComponent (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/build/dom/dom-entry.js:40:15)
+  <global> (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/dom/entry.js:1:30)
+DOM Bundled 30ms src/features/reader/formats/pdf/pdf-renderer.tsx (1 module)
+Web  ERROR  [Error: Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.] 
+
+Code: dom-entry.js
+[0m [90m 38 |[39m [36mexport[39m [36mfunction[39m registerDOMComponent([33mAppModule[39m) {
+ [90m 39 |[39m     [36mif[39m ([36mtypeof[39m window[33m.[39m$$EXPO_DOM_HOST_OS [33m===[39m [32m'undefined'[39m) {
+[31m[1m>[22m[39m[90m 40 |[39m         [36mthrow[39m [36mnew[39m [33mError[39m([32m'Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.'[39m)[33m;[39m
+ [90m    |[39m               [31m[1m^[22m[39m
+ [90m 41 |[39m     }
+ [90m 42 |[39m     process[33m.[39menv[33m.[39m[33mEXPO_DOM_HOST_OS[39m [33m=[39m window[33m.[39m$$EXPO_DOM_HOST_OS[33m;[39m
+ [90m 43 |[39m     [36mfunction[39m [33mDOMComponentRoot[39m(props) {[0m
+Call Stack
+  registerDOMComponent (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/build/dom/dom-entry.js:40:15)
+  <global> (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/dom/entry.js:1:30)
+DOM Bundled 27ms src/features/reader/formats/pdf/pdf-renderer.tsx (1 module)
+Web  ERROR  [Error: Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.] 
+
+Code: dom-entry.js
+[0m [90m 38 |[39m [36mexport[39m [36mfunction[39m registerDOMComponent([33mAppModule[39m) {
+ [90m 39 |[39m     [36mif[39m ([36mtypeof[39m window[33m.[39m$$EXPO_DOM_HOST_OS [33m===[39m [32m'undefined'[39m) {
+[31m[1m>[22m[39m[90m 40 |[39m         [36mthrow[39m [36mnew[39m [33mError[39m([32m'Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.'[39m)[33m;[39m
+ [90m    |[39m               [31m[1m^[22m[39m
+ [90m 41 |[39m     }
+ [90m 42 |[39m     process[33m.[39menv[33m.[39m[33mEXPO_DOM_HOST_OS[39m [33m=[39m window[33m.[39m$$EXPO_DOM_HOST_OS[33m;[39m
+ [90m 43 |[39m     [36mfunction[39m [33mDOMComponentRoot[39m(props) {[0m
+Call Stack
+  registerDOMComponent (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/build/dom/dom-entry.js:40:15)
+  <global> (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/dom/entry.js:1:30)
+DOM Bundled 27ms src/features/reader/formats/pdf/pdf-renderer.tsx (1 module)
+Web  ERROR  [Error: Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.] 
+
+Code: dom-entry.js
+[0m [90m 38 |[39m [36mexport[39m [36mfunction[39m registerDOMComponent([33mAppModule[39m) {
+ [90m 39 |[39m     [36mif[39m ([36mtypeof[39m window[33m.[39m$$EXPO_DOM_HOST_OS [33m===[39m [32m'undefined'[39m) {
+[31m[1m>[22m[39m[90m 40 |[39m         [36mthrow[39m [36mnew[39m [33mError[39m([32m'Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.'[39m)[33m;[39m
+ [90m    |[39m               [31m[1m^[22m[39m
+ [90m 41 |[39m     }
+ [90m 42 |[39m     process[33m.[39menv[33m.[39m[33mEXPO_DOM_HOST_OS[39m [33m=[39m window[33m.[39m$$EXPO_DOM_HOST_OS[33m;[39m
+ [90m 43 |[39m     [36mfunction[39m [33mDOMComponentRoot[39m(props) {[0m
+Call Stack
+  registerDOMComponent (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/build/dom/dom-entry.js:40:15)
+  <global> (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/dom/entry.js:1:30)
+DOM Bundled 29ms src/features/reader/formats/pdf/pdf-renderer.tsx (1 module)
+Web  ERROR  [Error: Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.] 
+
+Code: dom-entry.js
+[0m [90m 38 |[39m [36mexport[39m [36mfunction[39m registerDOMComponent([33mAppModule[39m) {
+ [90m 39 |[39m     [36mif[39m ([36mtypeof[39m window[33m.[39m$$EXPO_DOM_HOST_OS [33m===[39m [32m'undefined'[39m) {
+[31m[1m>[22m[39m[90m 40 |[39m         [36mthrow[39m [36mnew[39m [33mError[39m([32m'Top OS ($$EXPO_DOM_HOST_OS) is not defined. This is a bug in the DOM Component runtime.'[39m)[33m;[39m
+ [90m    |[39m               [31m[1m^[22m[39m
+ [90m 41 |[39m     }
+ [90m 42 |[39m     process[33m.[39menv[33m.[39m[33mEXPO_DOM_HOST_OS[39m [33m=[39m window[33m.[39m$$EXPO_DOM_HOST_OS[33m;[39m
+ [90m 43 |[39m     [36mfunction[39m [33mDOMComponentRoot[39m(props) {[0m
+Call Stack
+  registerDOMComponent (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/build/dom/dom-entry.js:40:15)
+  <global> (node_modules/.pnpm/expo@58.1.3_@babel+core@7.29.19_@expo+dom-webview@58.0.2_@expo+metro-runtime@58.0.19_ex_537271b6c0cc009479fb4fda41b59f29/node_modules/expo/dom/entry.js:1:30)

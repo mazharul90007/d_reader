@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { ReadingThemes, Spacing } from '@/constants/theme';
+import { ReadingThemes } from '@/constants/colors';
+import { Spacing } from '@/constants/theme';
 
 export function ReaderPlaceholder({ label }: { label: string }) {
   const theme = ReadingThemes.sepia;

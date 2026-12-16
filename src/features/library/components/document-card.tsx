@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { BookCover } from '@/components/ui/book-cover';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { DocumentItem } from '@/types/document';
@@ -11,12 +12,8 @@ export function DocumentCard({ document }: { document: DocumentItem }) {
 
   return (
     <Link href={{ pathname: '/reader/[id]', params: { id: document.id } }} asChild>
-      <Pressable style={StyleSheet.flatten([styles.card, { backgroundColor: theme.backgroundElement }])}>
-        <View style={[styles.cover, { backgroundColor: theme.primary }]}>
-          <ThemedText type="smallBold" themeColor="onPrimary">
-            {document.format.toUpperCase()}
-          </ThemedText>
-        </View>
+      <Pressable style={StyleSheet.flatten([styles.card, { backgroundColor: theme.surface }])}>
+        <BookCover document={document} width={56} />
         <View style={styles.info}>
           <ThemedText numberOfLines={2}>{document.title}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -35,13 +32,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.two,
     borderRadius: Spacing.three,
-  },
-  cover: {
-    width: 56,
-    height: 76,
-    borderRadius: Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   info: {
     flex: 1,

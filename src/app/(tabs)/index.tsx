@@ -1,1 +1,1 @@
-export { LibraryScreen as default } from '@/features/library/screens/library-screen';
+export { HomeScreen as default } from '@/features/home/screens/home-screen';
