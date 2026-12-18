@@ -13,4 +13,4 @@ function EpubReader({ document }: ReaderProps) {
   return <PaginatedReader document={document} loadBook={loadBook} />;
 }
 
-export const epubAdapter: ReaderAdapter = { Reader: EpubReader };
+export const epubAdapter: ReaderAdapter = { Reader: EpubReader, fullScreen: true };

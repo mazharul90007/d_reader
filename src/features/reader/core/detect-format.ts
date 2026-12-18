@@ -1,12 +1,13 @@
 import type { DocumentFormat } from '@/types/document';
 
-// Legacy binary .doc is intentionally absent: it needs a different parser than .docx.
 const extensions: Record<string, DocumentFormat> = {
   pdf: 'pdf',
   epub: 'epub',
   docx: 'docx',
+  doc: 'doc',
   txt: 'text',
-  md: 'text',
+  md: 'markdown',
+  markdown: 'markdown',
 };
 
 export function detectFormat(fileName: string): DocumentFormat | null {

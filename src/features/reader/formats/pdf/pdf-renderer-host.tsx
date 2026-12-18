@@ -36,6 +36,7 @@ export function PdfRendererHost() {
         session={session?.id ?? null}
         wanted={session?.wanted ?? idle}
         width={session?.width ?? 0}
+        tint={session?.tint ?? null}
         detail={session?.detail ?? null}
         onDetail={reportDetail}
         getChunk={getChunk}

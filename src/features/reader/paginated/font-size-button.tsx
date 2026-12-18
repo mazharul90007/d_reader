@@ -14,24 +14,31 @@ export function FontSizeButton({ onPress }: { onPress: () => void }) {
       accessibilityLabel="Font size"
       hitSlop={10}
       onPress={onPress}
-      style={styles.button}>
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: theme.backgroundElement },
+        pressed && styles.pressed,
+      ]}>
       <Text style={[styles.label, { color: theme.text }]}>Aa</Text>
     </Pressable>
   );
 }
 
 /** The font size control, floating over the top of the page. A tap outside closes it. */
-export function FontSizePanel({ onClose }: { onClose: () => void }) {
+export function FontSizePanel({ top, onClose }: { top: number; onClose: () => void }) {
   const theme = useTheme();
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={[StyleSheet.absoluteFill, styles.overlay]}>
       <Pressable
         accessibilityLabel="Close font size"
         onPress={onClose}
         style={[StyleSheet.absoluteFill, styles.backdrop]}
       />
-      <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={[
+          styles.panel,
+          { marginTop: top + 12, backgroundColor: theme.surface, borderColor: theme.border },
+        ]}>
         <FontSizeControl />
       </View>
     </View>
@@ -40,13 +47,22 @@ export function FontSizePanel({ onClose }: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
   button: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.6,
   },
   label: {
     fontFamily: Fonts.serif,
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '700',
+  },
+  overlay: {
+    zIndex: 100000,
   },
   backdrop: {
     backgroundColor: Overlays.backdrop,

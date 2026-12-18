@@ -1,16 +1,21 @@
 import { Link } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { BookCover } from '@/components/ui/book-cover';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import { StatusColors } from '@/constants/colors';
 import { MaxContentWidth, TabBar } from '@/constants/theme';
 import { useLibrary } from '@/hooks/use-library';
 import { useTheme } from '@/hooks/use-theme';
 import type { DocumentItem } from '@/types/document';
+
+import { FilesShelf } from '@/features/files/components/files-shelf';
+import { useFileAccessPrompt } from '@/hooks/use-file-access-prompt';
 
 import { ContinueCard } from '../components/continue-card';
 import { EmptyHero } from '../components/empty-hero';
@@ -38,34 +43,29 @@ function featuredDocument(documents: DocumentItem[]) {
 }
 
 export function HomeScreen() {
-  const { documents, error, importing, importDocument } = useLibrary();
+  const { documents, error, importing, importDocument, refresh } = useLibrary();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  useFileAccessPrompt();
+  const [scrolled, setScrolled] = useState(false);
 
   const featured = featuredDocument(documents);
   const finished = documents.filter((document) => document.progress >= 1).length;
   const reading = documents.filter((d) => d.location && d.progress < 1).length;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: insets.top + 16,
-          paddingBottom: Math.max(insets.bottom, TabBar.margin) + TabBar.height + 32,
-        },
-      ]}>
-      <Animated.View entering={enter(0)} style={styles.header}>
-        <View style={styles.headerText}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {greeting(new Date().getHours())} 👋
-          </ThemedText>
-          <ThemedText accessibilityRole="header" style={styles.heading}>
-            What will you{'\n'}read <ThemedText themeColor="primary" style={styles.heading}>today?</ThemedText>
-          </ThemedText>
-        </View>
+    <View style={[styles.root, { backgroundColor: theme.background }]}>
+      <View
+        style={[
+          styles.topBar,
+          {
+            paddingTop: insets.top + 4,
+            backgroundColor: theme.background,
+            borderBottomColor: scrolled ? theme.border : 'transparent',
+          },
+        ]}
+      >
+        <BrandLogo />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Import a file"
@@ -79,84 +79,113 @@ export function HomeScreen() {
               boxShadow: `0px 6px 16px ${theme.buttonShadow}`,
             },
             (pressed || importing) && styles.dimmed,
-          ]}>
+          ]}
+        >
           <SymbolView
             name={{ ios: 'plus', android: 'add', web: 'add' }}
             size={24}
             tintColor={theme.primary}
           />
         </Pressable>
-      </Animated.View>
-
-      {error && (
-        <ThemedText type="small" accessibilityRole="alert" style={styles.error}>
-          {error}
-        </ThemedText>
-      )}
-
-      <Animated.View entering={enter(1)} style={styles.section}>
-        {featured ? (
-          <ContinueCard document={featured} />
-        ) : (
-          <EmptyHero onImport={importDocument} disabled={importing} />
-        )}
-      </Animated.View>
-
-      <Animated.View entering={enter(2)} style={[styles.section, styles.stats]}>
-        <Stat
-          value={documents.length}
-          label="Books"
-          color={theme.brandGradient[0]}
-          icon={{ ios: 'books.vertical.fill', android: 'library_books', web: 'library_books' }}
-        />
-        <Stat
-          value={reading}
-          label="Reading"
-          color={StatusColors.reading}
-          icon={{ ios: 'book.fill', android: 'auto_stories', web: 'auto_stories' }}
-        />
-        <Stat
-          value={finished}
-          label="Finished"
-          color={StatusColors.finished}
-          icon={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
-        />
-      </Animated.View>
-
-      {documents.length > 0 && (
-        <Animated.View entering={enter(3)} style={styles.shelf}>
-          <View style={[styles.section, styles.shelfHeader]}>
-            <ThemedText style={styles.shelfTitle}>Your bookshelf</ThemedText>
-            <Link href="/library">
-              <ThemedText type="smallBold" themeColor="primary">
-                See all
-              </ThemedText>
-            </Link>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.shelfList}>
-            {documents.slice(0, 10).map((document) => (
-              <Link
-                key={document.id}
-                href={{ pathname: '/reader/[id]', params: { id: document.id } }}
-                asChild>
-                <Pressable style={styles.book}>
-                  <BookCover document={document} width={124} />
-                  <ThemedText type="smallBold" numberOfLines={1}>
-                    {document.title}
-                  </ThemedText>
-                  <ThemedText style={styles.bookMeta} themeColor="textSecondary">
-                    {Math.round(document.progress * 100)}% read
-                  </ThemedText>
-                </Pressable>
-              </Link>
-            ))}
-          </ScrollView>
+      </View>
+      <ScrollView
+        style={styles.root}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={32}
+        onScroll={(event) => setScrolled(event.nativeEvent.contentOffset.y > 4)}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom, TabBar.margin) + TabBar.height + 32 },
+        ]}
+      >
+        <Animated.View entering={enter(0)} style={styles.headerText}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {greeting(new Date().getHours())} 👋
+          </ThemedText>
+          <ThemedText accessibilityRole="header" style={styles.heading}>
+            What will you{'\n'}read{' '}
+            <ThemedText themeColor="primary" style={styles.heading}>
+              today?
+            </ThemedText>
+          </ThemedText>
         </Animated.View>
-      )}
-    </ScrollView>
+
+        {error && (
+          <ThemedText type="small" accessibilityRole="alert" style={styles.error}>
+            {error}
+          </ThemedText>
+        )}
+
+        <Animated.View entering={enter(1)} style={styles.section}>
+          {featured ? (
+            <ContinueCard document={featured} />
+          ) : (
+            <EmptyHero onImport={importDocument} disabled={importing} />
+          )}
+        </Animated.View>
+
+        <Animated.View entering={enter(2)} style={[styles.section, styles.stats]}>
+          <Stat
+            value={documents.length}
+            label="Books"
+            color={theme.monochrome ? theme.primary : theme.brandGradient[0]}
+            icon={{ ios: 'books.vertical.fill', android: 'library_books', web: 'library_books' }}
+          />
+          <Stat
+            value={reading}
+            label="Reading"
+            color={theme.monochrome ? theme.primary : StatusColors.reading}
+            icon={{ ios: 'book.fill', android: 'auto_stories', web: 'auto_stories' }}
+          />
+          <Stat
+            value={finished}
+            label="Finished"
+            color={theme.monochrome ? theme.primary : StatusColors.finished}
+            icon={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
+          />
+        </Animated.View>
+
+        {documents.length > 0 && (
+          <Animated.View entering={enter(3)} style={styles.shelf}>
+            <View style={[styles.section, styles.shelfHeader]}>
+              <ThemedText style={styles.shelfTitle}>Your bookshelf</ThemedText>
+              <Link href="/library">
+                <ThemedText type="smallBold" themeColor="primary">
+                  See all
+                </ThemedText>
+              </Link>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.shelfList}
+            >
+              {documents.slice(0, 10).map((document) => (
+                <Link
+                  key={document.id}
+                  href={{ pathname: '/reader/[id]', params: { id: document.id } }}
+                  asChild
+                >
+                  <Pressable style={styles.book}>
+                    <BookCover document={document} width={124} />
+                    <ThemedText type="smallBold" numberOfLines={1}>
+                      {document.title}
+                    </ThemedText>
+                    <ThemedText style={styles.bookMeta} themeColor="textSecondary">
+                      {Math.round(document.progress * 100)}% read
+                    </ThemedText>
+                  </Pressable>
+                </Link>
+              ))}
+            </ScrollView>
+          </Animated.View>
+        )}
+
+        <Animated.View entering={enter(4)}>
+          <FilesShelf onLibraryChange={refresh} />
+        </Animated.View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -184,18 +213,25 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     gap: 24,
+    paddingTop: 4,
   },
   section: {
-    marginHorizontal: 20,
+    marginHorizontal: 16,
   },
-  header: {
+  root: {
+    flex: 1,
+  },
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    gap: 12,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    zIndex: 1,
   },
   headerText: {
-    flex: 1,
+    paddingHorizontal: 16,
     gap: 4,
   },
   heading: {
@@ -204,9 +240,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   add: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
@@ -216,7 +252,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: StatusColors.error,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
   stats: {
     flexDirection: 'row',
@@ -259,7 +295,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   shelfList: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 20,
     gap: 16,

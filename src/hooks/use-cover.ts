@@ -4,7 +4,7 @@ import { getCoverUri } from '@/services/covers/cover-service';
 import type { DocumentItem } from '@/types/document';
 
 /** Uri of the document's cover image. Null while it loads, or if there is none. */
-export function useCover(document: DocumentItem) {
+export function useCover(document: Pick<DocumentItem, 'id' | 'format' | 'uri'>) {
   const { id, format, uri } = document;
   const [cover, setCover] = useState<{ id: string; uri: string | null } | null>(null);
 

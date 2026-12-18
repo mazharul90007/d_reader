@@ -19,6 +19,10 @@ import { useZoom } from './use-zoom';
 const FULL_TURN_MS = 650;
 /** Touches in the top or bottom part of the page grab that corner. */
 const CORNER_ZONE = 0.3;
+/** A flick shorter than this does not turn the page. */
+const MIN_FLICK_DISTANCE = 40;
+/** A drag that ends within this distance of where it began was a shaky tap. */
+const TAP_SLOP = 30;
 
 function gripAt(y: number, height: number): Grip {
   'worklet';
@@ -31,13 +35,17 @@ export function PageFlipView({
   width,
   height,
   paperColor,
+  paper,
   pageCount,
   initialPage = 0,
   renderPage,
   onPageChange,
   zoomable = false,
   onZoomChange,
+  onTap,
+  frozen = false,
 }: PageFlipProps) {
+  const tapped = () => onTap?.();
   const zoom = useZoom(width, height, onZoomChange);
   // True from the start of a pinch until the next touch, so a finger left on the
   // screen after pinching cannot turn the page.
@@ -81,6 +89,7 @@ export function PageFlipView({
   };
 
   const pan = usePanGesture({
+    enabled: !frozen,
     // Any direction: a corner is often pulled diagonally.
     minDistance: 10,
     maxPointers: 1,
@@ -114,33 +123,46 @@ export function PageFlipView({
       'worklet';
       if (!dragging.get()) return;
       dragging.set(false);
+      if (
+        !event.canceled &&
+        Math.abs(event.translationX) < TAP_SLOP &&
+        Math.abs(event.translationY) < TAP_SLOP
+      ) {
+        scheduleOnRN(tapped);
+      }
       const from = settled.get();
+      // A quick swipe can end before any update arrived, so apply where the finger finished.
+      position.set(
+        Math.min(
+          Math.min(pageCount - 1, from + 1),
+          Math.max(Math.max(0, from - 1), from - event.translationX / width),
+        ),
+      );
       const moved = position.get() - from;
       const direction = Math.sign(moved);
       // A quick flick decides by its direction; a slow drag by how far it went.
-      const flick = Math.abs(event.velocityX) > 500;
+      const flick =
+        Math.abs(event.velocityX) > 500 && Math.abs(event.translationX) > MIN_FLICK_DISTANCE;
       const completes = flick ? -Math.sign(event.velocityX) === direction : Math.abs(moved) > 0.35;
       turnTo(!event.canceled && direction !== 0 && completes ? from + direction : from);
     },
   });
 
   const tap = useTapGesture({
+    enabled: !frozen,
+    // Shorter than a long press, so selecting a word does not also count as a tap.
+    maxDuration: 350,
     onDeactivate: (event) => {
       'worklet';
-      if (event.canceled || animating.get() || pinched.get()) return;
-      if (zoom.zoomed.get()) {
-        zoom.tap();
-        return;
-      }
-      const target = settled.get() + (event.x < width * 0.3 ? -1 : 1);
-      if (target < 0 || target >= pageCount) return;
-      grip.set(gripAt(event.y, height));
-      turnTo(target);
+      // A tap never turns the page. While zoomed in, a double tap zooms back out.
+      if (event.canceled || pinched.get()) return;
+      if (zoom.zoomed.get()) zoom.tap();
+      else scheduleOnRN(tapped);
     },
   });
 
   const pinch = usePinchGesture({
-    enabled: zoomable,
+    enabled: zoomable && !frozen,
     onActivate: (event) => {
       'worklet';
       pinched.set(true);
@@ -182,7 +204,9 @@ export function PageFlipView({
             width={width}
             height={height}
             paperColor={paperColor}
-            zIndex={pageCount - index}>
+            paper={paper}
+            zIndex={pageCount - index}
+            interactive={index === page}>
             {renderPage(index)}
           </FlipPage>
         ))}

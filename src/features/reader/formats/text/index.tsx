@@ -14,4 +14,4 @@ function TextReader({ document }: ReaderProps) {
   return <PaginatedReader document={document} loadBook={loadBook} />;
 }
 
-export const textAdapter: ReaderAdapter = { Reader: TextReader };
+export const textAdapter: ReaderAdapter = { Reader: TextReader, fullScreen: true };

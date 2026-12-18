@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { PdfRendererHost } from '@/features/reader/formats/pdf/pdf-renderer-host';
@@ -25,11 +26,17 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* Before the navigator, so it sits invisibly behind every screen. */}
       <PdfRendererHost />
+      {/* What the status bar returns to after a reader has hidden it. */}
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <ThemeProvider value={navigationTheme}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* Draws its own header, shared with the readers. */}
+          <Stack.Screen name="files" options={{ headerShown: false }} />
+          <Stack.Screen name="open" options={{ headerShown: false, animation: 'none' }} />
           <Stack.Screen name="reader/[id]" options={{
-              headerTransparent: false,
+              // Readers draw their own header, which hides while reading.
+              headerShown: false,
               headerBackButtonDisplayMode: 'minimal',
               // Horizontal swipes belong to the page turn, not to back navigation.
               gestureEnabled: false,

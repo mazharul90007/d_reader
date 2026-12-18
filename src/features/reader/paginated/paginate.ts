@@ -6,14 +6,19 @@ const isBlank = (line: Line) => line.every((run) => !run.text.trim());
 export function paginateLines(lines: Line[], linesPerPage: number): Page[] {
   const pages: Page[] = [];
   let current: Line[] = [];
+  let gapBefore = false;
   for (const line of lines) {
-    if (current.length === 0 && isBlank(line)) continue;
+    if (current.length === 0 && isBlank(line)) {
+      gapBefore = true;
+      continue;
+    }
     current.push(line);
     if (current.length === linesPerPage) {
-      pages.push({ kind: 'text', lines: current });
+      pages.push({ kind: 'text', lines: current, gapBefore });
       current = [];
+      gapBefore = false;
     }
   }
-  if (current.length) pages.push({ kind: 'text', lines: current });
+  if (current.length) pages.push({ kind: 'text', lines: current, gapBefore });
   return pages;
 }

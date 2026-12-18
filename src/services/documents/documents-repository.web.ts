@@ -36,6 +36,15 @@ export const documentsRepository: DocumentsRepository = {
     if (entry) entry.item = { ...entry.item, ...state, readAt: Date.now() };
   },
 
+  async rename(id, title) {
+    const entry = documents.get(id);
+    if (entry) entry.item = { ...entry.item, title };
+  },
+
+  async remove(id) {
+    documents.delete(id);
+  },
+
   async readText(document) {
     const entry = documents.get(document.id);
     if (!entry) throw new Error('Document is no longer available.');

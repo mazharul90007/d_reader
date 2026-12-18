@@ -5,6 +5,8 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import * as pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import { useEffect, useRef, useState } from 'react';
 
+import type { PdfPageText, PdfTint } from './pdf-session';
+
 // With the worker module registered here, pdf.js runs it on this thread instead of
 // trying to fetch a separate worker script, which a bundled webview cannot serve.
 (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = pdfjsWorker;
@@ -19,13 +21,20 @@ type Props = {
   wanted: number[];
   /** Width to rasterize pages at, in physical pixels. */
   width: number;
+  /** How to recolor pages, or null to keep their own colors. */
+  tint: PdfTint | null;
   /** A page to draw once more at higher resolution, or null. */
   detail: number | null;
   onDetail: (session: number, index: number, image: string) => Promise<void>;
   onLoaded: (session: number, pageCount: number) => Promise<void>;
   onError: (session: number, message: string) => Promise<void>;
   /** `image` is a data uri, or null if this page could not be drawn. */
-  onPage: (session: number, index: number, image: string | null) => Promise<void>;
+  onPage: (
+    session: number,
+    index: number,
+    image: string | null,
+    text: PdfPageText | null,
+  ) => Promise<void>;
 };
 
 async function readFile(getChunk: Props['getChunk'], session: number) {
@@ -54,7 +63,76 @@ function describe(error: unknown) {
   return 'Could not open this PDF.';
 }
 
-async function rasterize(pdf: pdfjs.PDFDocumentProxy, index: number, width: number) {
+function applyTint(context: CanvasRenderingContext2D, tint: PdfTint) {
+  const { width, height } = context.canvas;
+  const blend = (operation: GlobalCompositeOperation, color: string) => {
+    context.globalCompositeOperation = operation;
+    context.fillStyle = color;
+    context.fillRect(0, 0, width, height);
+  };
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  if (tint.invert) {
+    blend('difference', tint.white);
+    // White ink becomes the text color, and black paper becomes the background color.
+    blend('multiply', tint.text);
+    blend('lighten', tint.background);
+  } else {
+    blend('multiply', tint.background);
+  }
+  context.restore();
+}
+
+/** Finds the words on a page and where they are, so they can be selected over the image. */
+async function extractText(pdf: pdfjs.PDFDocumentProxy, index: number): Promise<PdfPageText | null> {
+  try {
+    const page = await pdf.getPage(index + 1);
+    const viewport = page.getViewport({ scale: 1 });
+    const content = await page.getTextContent();
+    const context = document.createElement('canvas').getContext('2d');
+    if (context) context.font = '16px sans-serif';
+    const measure = (text: string) => context?.measureText(text).width ?? text.length;
+    const round = (value: number) => Math.round(value * 10000) / 10000;
+
+    const words: PdfPageText['words'] = [];
+    let line = 0;
+    let baseline: number | null = null;
+    for (const item of content.items) {
+      if (!('str' in item) || !item.str.trim()) continue;
+      const matrix = pdfjs.Util.transform(viewport.transform, item.transform);
+      const size = Math.hypot(matrix[2], matrix[3]);
+      if (baseline !== null && Math.abs(matrix[5] - baseline) > size * 0.5) line++;
+      baseline = matrix[5];
+
+      // pdf.js gives the width of the whole run. Words get their share of it.
+      const total = measure(item.str) || 1;
+      for (const match of item.str.matchAll(/\S+/g)) {
+        const from = (measure(item.str.slice(0, match.index)) / total) * item.width;
+        const to = (measure(item.str.slice(0, match.index + match[0].length)) / total) * item.width;
+        words.push([
+          match[0],
+          round((matrix[4] + from) / viewport.width),
+          round((matrix[5] - size * 0.85) / viewport.height),
+          round((to - from) / viewport.width),
+          round((size * 1.1) / viewport.height),
+          line,
+        ]);
+      }
+    }
+    return { aspect: viewport.height / viewport.width, words };
+  } catch (error) {
+    // The page can still be read, only not selected from.
+    console.warn(error);
+    return null;
+  }
+}
+
+async function rasterize(
+  pdf: pdfjs.PDFDocumentProxy,
+  index: number,
+  width: number,
+  tint: PdfTint | null,
+) {
   const page = await pdf.getPage(index + 1);
   const base = page.getViewport({ scale: 1 });
   const viewport = page.getViewport({ scale: width / base.width });
@@ -66,6 +144,7 @@ async function rasterize(pdf: pdfjs.PDFDocumentProxy, index: number, width: numb
   try {
     // The "print" intent does not wait for animation frames, which a hidden webview may never get.
     await page.render({ canvasContext, viewport, intent: 'print' }).promise;
+    if (tint) applyTint(canvasContext, tint);
     return canvas.toDataURL('image/jpeg', 0.88);
   } finally {
     page.cleanup();
@@ -81,6 +160,8 @@ async function rasterize(pdf: pdfjs.PDFDocumentProxy, index: number, width: numb
  */
 export default function PdfRenderer(props: Props) {
   const { session, wanted, detail } = props;
+  // A string, because the tint arrives as a new object with every update from native.
+  const tintKey = JSON.stringify(props.tint);
   const latest = useRef(props);
   const [open, setOpen] = useState<{ session: number; pdf: pdfjs.PDFDocumentProxy } | null>(null);
 
@@ -114,12 +195,18 @@ export default function PdfRenderer(props: Props) {
     };
   }, [session]);
 
-  const work = useRef<{ session: number; delivered: Set<number>; busy: boolean } | null>(null);
+  const work = useRef<{
+    session: number;
+    tintKey: string;
+    delivered: Set<number>;
+    busy: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!open || open.session !== session) return;
-    if (work.current?.session !== session) {
-      work.current = { session, delivered: new Set(), busy: false };
+    // A new tint means every page has to be drawn again.
+    if (work.current?.session !== session || work.current.tintKey !== tintKey) {
+      work.current = { session, tintKey, delivered: new Set(), busy: false };
     }
     const state = work.current;
     // Native drops images that are no longer wanted, so those must be drawn again next time.
@@ -130,28 +217,31 @@ export default function PdfRenderer(props: Props) {
     state.busy = true;
     (async () => {
       // Re-read on every iteration, so a page turn during rendering reorders the work.
-      while (latest.current.session === open.session) {
+      while (latest.current.session === open.session && work.current === state) {
         const index = latest.current.wanted.find((page) => !state.delivered.has(page));
         if (index === undefined) break;
         state.delivered.add(index);
         let image: string | null = null;
+        const text = await extractText(open.pdf, index);
         try {
-          image = await rasterize(open.pdf, index, latest.current.width);
+          image = await rasterize(open.pdf, index, latest.current.width, latest.current.tint);
         } catch (error) {
           if (latest.current.session !== open.session) break;
           console.warn(error);
         }
-        await latest.current.onPage(open.session, index, image);
+        // The color changed while this page was drawing. The new run will draw it.
+        if (work.current !== state) break;
+        await latest.current.onPage(open.session, index, image, text);
       }
       state.busy = false;
     })();
-  }, [open, session, wanted]);
+  }, [open, session, wanted, tintKey]);
 
   useEffect(() => {
     if (!open || open.session !== session || detail === null) return;
     let cancelled = false;
     const width = Math.min(Math.round(latest.current.width * DETAIL_FACTOR), MAX_DETAIL_WIDTH);
-    rasterize(open.pdf, detail, width)
+    rasterize(open.pdf, detail, width, latest.current.tint)
       .then((image) => {
         if (!cancelled) return latest.current.onDetail(open.session, detail, image);
       })
@@ -160,7 +250,7 @@ export default function PdfRenderer(props: Props) {
     return () => {
       cancelled = true;
     };
-  }, [open, session, detail]);
+  }, [open, session, detail, tintKey]);
 
   return null;
 }

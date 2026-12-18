@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync, type Unzipped } from 'fflate';
 import { Parser } from 'htmlparser2';
 
+import { mimeFromPath, toBase64 } from '../../paginated/image-data';
 import type { Book, BookItem, Run } from '../../paginated/types';
 
 type ManifestEntry = { path: string; type: string };
@@ -106,6 +107,20 @@ export function extractEpubCover(bytes: Uint8Array): EpubCover | null {
     // EPUB 2 books may only point at a cover page, which in turn contains the image.
     const page = findElements(opf, 'reference').find((ref) => ref.type?.toLowerCase() === 'cover');
     const pagePath = page?.href ? resolvePath(opfPath, page.href) : null;
+    const html = pagePath ? readText(pagePath) : null;
+    if (pagePath && html) {
+      const image = [...findElements(html, 'img'), ...findElements(html, 'image')][0];
+      const src = image?.src ?? image?.['xlink:href'] ?? image?.href;
+      if (src) path = resolvePath(pagePath, src);
+    }
+  }
+
+  if (!path) {
+    // Some converters never declare a cover, but the book opens on one: the first image on
+    // the first page, as in a PDF turned into an EPUB.
+    const firstId = findElements(opf, 'itemref')[0]?.idref;
+    const first = items.find((item) => item.id === firstId);
+    const pagePath = first ? resolvePath(opfPath, first.href) : null;
     const html = pagePath ? readText(pagePath) : null;
     if (pagePath && html) {
       const image = [...findElements(html, 'img'), ...findElements(html, 'image')][0];
@@ -261,32 +276,4 @@ function parseChapter(html: string, resolveImage: (src: string) => (() => string
   parser.end(html);
   flush();
   return items;
-}
-
-function mimeFromPath(path: string) {
-  const extension = path.split('.').pop()?.toLowerCase();
-  if (extension === 'png' || extension === 'gif' || extension === 'webp') return `image/${extension}`;
-  if (extension === 'svg') return 'image/svg+xml';
-  return 'image/jpeg';
-}
-
-const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-function toBase64(bytes: Uint8Array) {
-  const parts: string[] = [];
-  let part = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
-    part +=
-      BASE64[n >> 18] +
-      BASE64[(n >> 12) & 63] +
-      (i + 1 < bytes.length ? BASE64[(n >> 6) & 63] : '=') +
-      (i + 2 < bytes.length ? BASE64[n & 63] : '=');
-    if (part.length >= 8192) {
-      parts.push(part);
-      part = '';
-    }
-  }
-  parts.push(part);
-  return parts.join('');
 }

@@ -4,11 +4,12 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
+  Easing,
   interpolate,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -90,9 +91,9 @@ function TabButton({ label, icon, activeIcon, isFocused, style, ...props }: TabB
 
   useEffect(() => {
     active.set(
-      withSpring(isFocused ? 1 : 0, {
-        damping: 18,
-        stiffness: 190,
+      withTiming(isFocused ? 1 : 0, {
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
         reduceMotion: ReduceMotion.System,
       }),
     );
@@ -128,7 +129,7 @@ function TabButton({ label, icon, activeIcon, isFocused, style, ...props }: TabB
           tintColor={isFocused ? OnColor.text : theme.textSecondary}
         />
         {isFocused && (
-          <Animated.Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.label}>
+          <Animated.Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.label, { minWidth: label.length * 9 }]}>
             {label}
           </Animated.Text>
         )}
@@ -176,6 +177,9 @@ const styles = StyleSheet.create({
     color: OnColor.text,
     fontSize: 14,
     fontWeight: '700',
+    textAlign: 'center',
+    // With the minWidth set on each label, this leaves slack for Android system fonts
+    // that draw wider than they measure. Without it the label is truncated.
     flexShrink: 1,
   },
 });

@@ -39,15 +39,16 @@ export function ReaderScreen() {
   if (!document) {
     return (
       <View style={styles.center}>
+        <Stack.Screen options={{ headerShown: true }} />
         <ThemedText>Document not found.</ThemedText>
       </View>
     );
   }
 
-  const { Reader } = readerRegistry[document.format];
+  const { Reader, fullScreen } = readerRegistry[document.format];
   return (
     <>
-      <Stack.Screen options={{ title: document.title }} />
+      <Stack.Screen options={{ title: document.title, headerShown: !fullScreen }} />
       <Reader document={document} />
     </>
   );

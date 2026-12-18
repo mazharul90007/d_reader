@@ -5,6 +5,8 @@ import Animated, { type SharedValue, useAnimatedStyle, useDerivedValue } from 'r
 
 import { PageTurnColors } from '@/constants/colors';
 
+import { PaperLayers, type Paper } from '../core/paper-layers';
+import { PageCopyContext } from '../selection/selection-overlay';
 import { computeFold, type Grip } from './fold';
 
 type Props = {
@@ -15,7 +17,10 @@ type Props = {
   width: number;
   height: number;
   paperColor: string;
+  paper?: Paper;
   zIndex: number;
+  /** Lets touches reach the content, for the page that is lying open. */
+  interactive: boolean;
   children: ReactNode;
 };
 
@@ -36,7 +41,9 @@ export function FlipPage({
   width,
   height,
   paperColor,
+  paper,
   zIndex,
+  interactive,
   children,
 }: Props) {
   const size = Math.ceil(Math.hypot(width, height)) + 4;
@@ -102,9 +109,10 @@ export function FlipPage({
   const page = [styles.origin, { width, height }];
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.sheet, { zIndex }]}>
+    <View
+      style={[StyleSheet.absoluteFill, { zIndex, pointerEvents: interactive ? 'box-none' : 'none' }]}>
       {/* Shadow the lifted sheet casts on the page underneath. */}
-      <Animated.View style={[StyleSheet.absoluteFill, castShadowStyle]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.untouchable, castShadowStyle]}>
         <Animated.View style={[styles.origin, { width: SHADOW_WIDTH, height: size }, alongFoldStyle]}>
           <LinearGradient
             colors={PageTurnColors.castShadow}
@@ -115,14 +123,19 @@ export function FlipPage({
         </Animated.View>
       </Animated.View>
 
-      <Animated.View style={[styles.origin, styles.clip, { width: size, height: size }, clipStyle]}>
+      <Animated.View
+        style={[styles.origin, styles.clip, styles.passThrough, { width: size, height: size }, clipStyle]}>
         <Animated.View style={[page, { backgroundColor: paperColor }, frontStyle]}>
+          {paper && <PaperLayers paper={paper} />}
           {children}
         </Animated.View>
 
         <Animated.View style={[page, styles.clip, styles.back, { backgroundColor: paperColor }, backStyle]}>
+          {paper && <PaperLayers paper={paper} />}
           {/* Ink showing faintly through the paper. */}
-          <View style={[StyleSheet.absoluteFill, styles.ink]}>{children}</View>
+          <View style={[StyleSheet.absoluteFill, styles.ink]}>
+            <PageCopyContext value>{children}</PageCopyContext>
+          </View>
           <Animated.View style={[styles.origin, { width: CURL_WIDTH, height: size }, alongFoldStyle]}>
             <LinearGradient
               colors={PageTurnColors.curl}
@@ -139,8 +152,11 @@ export function FlipPage({
 }
 
 const styles = StyleSheet.create({
-  sheet: {
+  untouchable: {
     pointerEvents: 'none',
+  },
+  passThrough: {
+    pointerEvents: 'box-none',
   },
   origin: {
     position: 'absolute',
@@ -152,6 +168,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   back: {
+    pointerEvents: 'none',
     boxShadow: `0px 0px 18px ${PageTurnColors.edgeShadow}`,
   },
   ink: {

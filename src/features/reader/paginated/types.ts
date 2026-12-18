@@ -20,4 +20,7 @@ export type Book = {
   chapters: BookItem[][];
 };
 
-export type Page = { kind: 'text'; lines: Line[] } | { kind: 'image'; load: () => string };
+export type Page =
+  /** `gapBefore`: a paragraph break fell on the page break, so it is not among the lines. */
+  | { kind: 'text'; lines: Line[]; gapBefore?: boolean }
+  | { kind: 'image'; load: () => string };

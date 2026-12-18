@@ -22,7 +22,7 @@ export function EmptyHero({ onImport, disabled }: { onImport: () => void; disabl
         />
       </View>
       <Text style={styles.title}>Start your first book</Text>
-      <Text style={styles.text}>Import an EPUB or text file and read it like a real book.</Text>
+      <Text style={styles.text}>Import an EPUB, Word or text file and read it like a real book.</Text>
       <Pressable
         accessibilityRole="button"
         disabled={disabled}

@@ -1,25 +1,39 @@
 import { Image } from 'expo-image';
-import { Stack } from 'expo-router';
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ReadingThemes } from '@/constants/colors';
 import { useFontSize } from '@/hooks/use-font-size';
+import { usePageTheme } from '@/hooks/use-page-color';
+import { PageDesigns, usePageDesign } from '@/hooks/use-page-design';
+import { useReadingMode } from '@/hooks/use-reading-mode';
+import { useTheme } from '@/hooks/use-theme';
 import { documentsRepository } from '@/services/documents/documents-repository';
 import type { DocumentItem, ReadingLocation } from '@/types/document';
 
+import { GoToPage } from '../core/go-to-page';
+import { READER_HEADER_HEIGHT, ReaderHeader } from '../core/reader-header';
+import { ReaderMenu } from '../core/reader-menu';
+import { ScrollPages } from '../core/scroll-pages';
 import { PageFlipView } from '../page-flip/page-flip-view';
+import {
+  DismissArea,
+  SelectionProvider,
+  useSelectionContext,
+  useSelectionStore,
+} from '../selection/selection-context';
+import { SelectionMenu } from '../selection/selection-menu';
+import { TextSelectionLayer } from '../selection/text-selection-layer';
 import { FontSizeButton, FontSizePanel } from './font-size-button';
 import { LineMeasurer } from './line-measurer';
+import { StyledRuns } from './styled-runs';
 import { findPage, locatePages } from './location';
 import { paginateLines } from './paginate';
-import { StyledRuns } from './styled-runs';
 import { createTypography, pagePadding, TypographyContext } from './typography';
 import type { Book, Line, Page } from './types';
 
-const theme = ReadingThemes.sepia;
-
 type Size = { width: number; height: number };
+type Insets = { top: number; bottom: number };
 type Props = {
   document: DocumentItem;
   /** Must be a stable function, for example one defined at module level. */
@@ -32,8 +46,28 @@ export function PaginatedReader({ document, loadBook }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   const [fontSize] = useFontSize();
+  const theme = usePageSurface();
   const typography = useMemo(() => createTypography(fontSize), [fontSize]);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [goToOpen, setGoToOpen] = useState(false);
+  const closeGoTo = useCallback(() => setGoToOpen(false), []);
+  const [headerVisible, setHeaderVisible] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [selectionStore, selecting] = useSelectionStore();
+  if (selecting && headerVisible) setHeaderVisible(false);
+  const toggleHeader = useCallback(() => {
+    if (selecting) selectionStore.clear();
+    else if (!locked) setHeaderVisible((visible) => !visible);
+  }, [locked, selecting, selectionStore]);
+  const hideHeader = useCallback(() => setHeaderVisible(false), []);
+  const onTurn = useCallback(() => {
+    setHeaderVisible(false);
+    selectionStore.clear();
+  }, [selectionStore]);
+  // Taken once, while the status bar is still showing. Hiding it changes the live
+  // insets, and the page layout must not move with them.
+  const liveInsets = useSafeAreaInsets();
+  const [insets] = useState<Insets>(liveInsets);
   // Held here, above BookPages, so the place is kept when a resize restarts pagination.
   const [location, setLocation] = useState(document.location ?? null);
 
@@ -54,36 +88,85 @@ export function PaginatedReader({ document, loadBook }: Props) {
 
   return (
     <View
-      style={styles.container}
+      style={[styles.container, { backgroundColor: theme.background }]}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         if (width > 0 && height > 0) setSize({ width, height });
       }}>
-      <Stack.Screen
-        options={{
-          headerRight: () => <FontSizeButton onPress={() => setPanelOpen((open) => !open)} />,
+      <ReaderHeader
+        visible={headerVisible || !!error}
+        title={document.title}
+        topInset={insets.top}
+        right={<FontSizeButton onPress={() => setPanelOpen((open) => !open)} />}
+        locked={locked}
+        onLock={
+          error
+            ? undefined
+            : () => {
+                setLocked(true);
+                selectionStore.clear();
+                setHeaderVisible(false);
+                setPanelOpen(false);
+              }
+        }
+        onUnlock={() => {
+          setLocked(false);
+          setHeaderVisible(true);
         }}
       />
       {error ? (
-        <Text style={styles.message}>{error}</Text>
+        <Text style={[styles.message, { color: theme.text }]}>{error}</Text>
       ) : book && size ? (
         // A new page size or font size means new line breaks, so pagination starts over.
+        <SelectionProvider
+          documentId={document.id}
+          store={selectionStore}
+          enabled={!locked}>
+        <DismissArea>
         <TypographyContext value={typography}>
           <BookPages
             key={`${size.width}x${size.height}@${fontSize}`}
             document={document}
             book={book}
             size={size}
+            insets={insets}
             location={location}
             onLocationChange={setLocation}
+            onTap={toggleHeader}
+            onTurn={onTurn}
+            onScrollStart={hideHeader}
+            onEmpty={setError}
+            goToOpen={goToOpen}
+            onGoToClose={closeGoTo}
           />
         </TypographyContext>
+        <SelectionMenu topInset={insets.top} bottomInset={insets.bottom} />
+        </DismissArea>
+        </SelectionProvider>
       ) : (
         <ActivityIndicator color={theme.text} />
       )}
-      {panelOpen && <FontSizePanel onClose={() => setPanelOpen(false)} />}
+      <ReaderMenu document={document} visible={headerVisible && !panelOpen} pageColors pageDesigns
+        bottomInset={insets.bottom}
+        onGoToPage={book && !error ? () => setGoToOpen(true) : undefined}
+      />
+      {panelOpen && <FontSizePanel top={insets.top + READER_HEADER_HEIGHT} onClose={() => setPanelOpen(false)} />}
     </View>
   );
+}
+
+/** Colors of the page, and the design picture drawn over them. */
+function usePageSurface() {
+  const color = usePageTheme();
+  const [design] = usePageDesign();
+  const base = design ? PageDesigns[design] : color;
+  const paper = useMemo(
+    () => ({
+      image: design ? PageDesigns[design].image : undefined,
+    }),
+    [design],
+  );
+  return { background: base.background, text: base.text, paper };
 }
 
 type LocatedPage = Page & { start: ReadingLocation };
@@ -93,15 +176,44 @@ type BookPagesProps = {
   document: DocumentItem;
   book: Book;
   size: Size;
+  insets: Insets;
   location: ReadingLocation | null;
   onLocationChange: (location: ReadingLocation) => void;
+  onTap: () => void;
+  onTurn: () => void;
+  onScrollStart: () => void;
+  onEmpty: (message: string) => void;
+  goToOpen: boolean;
+  onGoToClose: () => void;
 };
 
-function BookPages({ document, book, size, location, onLocationChange }: BookPagesProps) {
+function BookPages({
+  document,
+  book,
+  size,
+  insets,
+  location,
+  onLocationChange,
+  onTap,
+  onTurn,
+  onScrollStart,
+  onEmpty,
+  goToOpen,
+  onGoToClose,
+}: BookPagesProps) {
+  const { store: selectionStore } = useSelectionContext();
+  const selecting = useSyncExternalStore(
+    selectionStore.subscribe,
+    () => selectionStore.get().selection !== null,
+    () => false,
+  );
   const { text: textStyle } = useContext(TypographyContext);
+  const [mode] = useReadingMode();
+  const theme = usePageSurface();
+  const { monochrome } = useTheme();
   const linesPerPage = Math.max(
     1,
-    Math.floor((size.height - pagePadding.top - pagePadding.bottom) / textStyle.lineHeight),
+    Math.floor((size.height - insets.top - insets.bottom - pagePadding.top - pagePadding.bottom) / textStyle.lineHeight),
   );
 
   // Items are processed in order. Pages are only ever appended, so reading can start
@@ -140,6 +252,11 @@ function BookPages({ document, book, size, location, onLocationChange }: BookPag
 
   const { pages } = progress;
 
+  const empty = done && !pages.length;
+  useEffect(() => {
+    if (empty) onEmpty('This file has no readable content.');
+  }, [empty, onEmpty]);
+
   // Where to open. The pages can be shown once the item holding that place is laid out.
   const [target] = useState(location);
   const ready =
@@ -165,53 +282,117 @@ function BookPages({ document, book, size, location, onLocationChange }: BookPag
     (index: number) => {
       setTurnedTo(index);
       onLocationChange(pages[index].start);
+      onTurn();
     },
-    [pages, onLocationChange],
+    [pages, onLocationChange, onTurn],
   );
+  // Changing the key remounts the page view, which then opens at the new location.
+  const [jump, setJump] = useState(0);
+  const goTo = (index: number) => {
+    onPageChange(index);
+    setJump((value) => value + 1);
+  };
+
   const renderPage = useCallback(
     (index: number) => {
       const page = pages[index];
       return (
-        <View style={styles.page}>
+        <View
+          style={[
+            styles.page,
+            { paddingTop: insets.top + pagePadding.top, paddingBottom: insets.bottom },
+          ]}>
           {page.kind === 'image' ? (
-            <Image source={{ uri: page.load() }} contentFit="contain" style={styles.image} />
+            <Image source={{ uri: page.load() }} contentFit="contain" style={[styles.image, monochrome && styles.gray]} />
           ) : (
-            page.lines.map((line, i) => (
-              <Text
-                key={i}
-                allowFontScaling={false}
-                numberOfLines={1}
-                ellipsizeMode="clip"
-                style={[styles.line, textStyle, { height: textStyle.lineHeight }]}>
-                <StyledRuns runs={line} />
-              </Text>
-            ))
+            <PageLines page={page} color={theme.text} />
           )}
-          <Text allowFontScaling={false} style={styles.pageNumber}>
+          <Text allowFontScaling={false} style={[styles.pageNumber, { color: theme.text }]}>
             {done ? `${index + 1} / ${pages.length}` : index + 1}
           </Text>
+          {page.kind === 'text' && (
+            <PageSelection page={page} top={insets.top + pagePadding.top} />
+          )}
         </View>
       );
     },
-    [pages, done, textStyle],
+    [pages, done, insets, theme, monochrome],
+  );
+
+  const scrollHeightOf = useCallback(
+    (index: number) => {
+      const page = pages[index];
+      if (page.kind === 'image') return size.height * 0.75;
+      const { chapter: at, item: within, offset } = page.start;
+      const newChapter = index > 0 && at > 0 && within === 0 && offset === 0;
+      const gap = newChapter ? 2 : page.gapBefore ? 1 : 0;
+      return (page.lines.length + gap) * textStyle.lineHeight;
+    },
+    [pages, size.height, textStyle],
+  );
+  const renderScrollPage = useCallback(
+    (index: number) => {
+      const page = pages[index];
+      return page.kind === 'image' ? (
+        <Image source={{ uri: page.load() }} contentFit="contain" style={[styles.scrollImage, monochrome && styles.gray]} />
+      ) : (
+        // Bottom-aligned, so any gap before the page's first line is left above it.
+        <View style={styles.scrollPage}>
+          <PageLines page={page} color={theme.text} />
+          <PageSelection
+            page={page}
+            top={scrollHeightOf(index) - page.lines.length * textStyle.lineHeight}
+          />
+        </View>
+      );
+    },
+    [pages, theme, monochrome, scrollHeightOf, textStyle],
   );
 
   return (
     <>
-      {pages.length > 0 && ready ? (
+      {pages.length > 0 && ready && mode === 'scroll' ? (
+        <ScrollPages
+          key={jump}
+          initialPage={findPage(pages, location)}
+          onPageChange={onPageChange}
+          pageCount={pages.length}
+          heightOf={scrollHeightOf}
+          renderPage={renderScrollPage}
+          onTap={onTap}
+          onScrollStart={onScrollStart}
+          scrollEnabled={!selecting}
+          insets={insets}
+          paperColor={theme.background}
+          paper={theme.paper}
+          textColor={theme.text}
+          label={(index) => (done ? `${index + 1} / ${pages.length}` : `${index + 1}`)}
+        />
+      ) : pages.length > 0 && ready ? (
         <PageFlipView
-          initialPage={findPage(pages, target)}
+          key={jump}
+          initialPage={findPage(pages, location)}
           onPageChange={onPageChange}
           width={size.width}
           height={size.height}
           paperColor={theme.background}
+          paper={theme.paper}
           pageCount={pages.length}
           renderPage={renderPage}
+          onTap={onTap}
+          frozen={selecting}
         />
-      ) : done && !pages.length ? (
-        <Text style={styles.message}>This file has no readable content.</Text>
       ) : (
         <ActivityIndicator color={theme.text} />
+      )}
+      {goToOpen && pages.length > 0 && ready && (
+        <GoToPage
+          current={findPage(pages, location)}
+          count={pages.length}
+          counting={!done}
+          onClose={onGoToClose}
+          onGo={goTo}
+        />
       )}
       {item?.kind === 'text' && (
         <LineMeasurer
@@ -225,29 +406,67 @@ function BookPages({ document, book, size, location, onLocationChange }: BookPag
   );
 }
 
+function PageLines({ page, color }: { page: LocatedPage & { kind: 'text' }; color: string }) {
+  const { text: textStyle } = useContext(TypographyContext);
+  return page.lines.map((line, i) => (
+    <Text
+      key={i}
+      allowFontScaling={false}
+      numberOfLines={1}
+      ellipsizeMode="clip"
+      style={[textStyle, { color, height: textStyle.lineHeight }]}>
+      <StyledRuns runs={line} />
+    </Text>
+  ));
+}
+
+function PageSelection({
+  page,
+  top,
+}: {
+  page: LocatedPage & { kind: 'text' };
+  /** Where the first line starts within the page view. */
+  top: number;
+}) {
+  return (
+    <TextSelectionLayer
+      lines={page.lines}
+      scope={`${page.start.chapter}.${page.start.item}`}
+      offset={page.start.offset}
+      left={pagePadding.horizontal}
+      top={top}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: theme.background,
   },
   message: {
-    color: theme.text,
     textAlign: 'center',
     padding: pagePadding.horizontal,
   },
   page: {
     flex: 1,
     paddingHorizontal: pagePadding.horizontal,
-    paddingTop: pagePadding.top,
+  },
+  scrollPage: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    paddingHorizontal: pagePadding.horizontal,
+  },
+  scrollImage: {
+    flex: 1,
   },
   image: {
     flex: 1,
     marginBottom: pagePadding.bottom,
   },
-  line: {
-    color: theme.text,
+  gray: {
+    filter: [{ grayscale: 1 }],
   },
   pageNumber: {
     position: 'absolute',
@@ -256,7 +475,6 @@ const styles = StyleSheet.create({
     bottom: 16,
     textAlign: 'center',
     fontSize: 12,
-    color: theme.text,
     opacity: 0.6,
   },
 });

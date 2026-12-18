@@ -48,5 +48,30 @@ export function useLibrary() {
     }
   }, []);
 
-  return { documents, error, importing, importDocument };
+  const removeDocument = useCallback(async (id: string) => {
+    setError(null);
+    try {
+      await documentsRepository.remove(id);
+      setDocuments(await documentsRepository.getAll());
+    } catch {
+      setError('Could not remove the book.');
+    }
+  }, []);
+
+  const renameDocument = useCallback(async (id: string, title: string) => {
+    try {
+      await documentsRepository.rename(id, title.trim());
+      setDocuments(await documentsRepository.getAll());
+      return true;
+    } catch {
+      setError('Could not rename the book.');
+      return false;
+    }
+  }, []);
+
+  const refresh = useCallback(async () => {
+    setDocuments(await documentsRepository.getAll());
+  }, []);
+
+  return { documents, error, importing, importDocument, removeDocument, renameDocument, refresh };
 }

@@ -3,18 +3,39 @@ import { useSyncExternalStore } from 'react';
 import { documentsRepository } from '@/services/documents/documents-repository';
 import type { DocumentItem } from '@/types/document';
 
+/** How to recolor rendered pages. */
+export type PdfTint = {
+  background: string;
+  text: string;
+  /** Turns dark ink on light paper into light ink on dark paper. */
+  invert: boolean;
+  /** The color of untouched paper, used to invert. */
+  white: string;
+};
+
+/**
+ * The words on a page. Each is [text, left, top, width, height, line], with the box as
+ * fractions of the page. `aspect` is the page's height divided by its width.
+ */
+export type PdfPageText = {
+  aspect: number;
+  words: [string, number, number, number, number, number][];
+};
+
 /** What the open reader needs from the renderer, and where the results go. */
 export type PdfSession = {
   id: number;
   document: DocumentItem;
   wanted: number[];
   width: number;
+  /** Null shows pages in their own colors. */
+  tint: PdfTint | null;
   /** A page to draw once more at higher resolution, because it is zoomed in. */
   detail: number | null;
   onDetail: (index: number, image: string) => void;
   onLoaded: (pageCount: number) => void;
   onError: (message: string) => void;
-  onPage: (index: number, image: string | null) => void;
+  onPage: (index: number, image: string | null, text: PdfPageText | null) => void;
 };
 
 let session: PdfSession | null = null;
@@ -33,6 +54,9 @@ export function openPdfSession(options: Omit<PdfSession, 'id' | 'wanted' | 'deta
   return {
     setDetail(detail: number | null) {
       if (session?.id === id && session.detail !== detail) publish({ ...session, detail });
+    },
+    setTint(tint: PdfTint | null) {
+      if (session?.id === id && session.tint !== tint) publish({ ...session, tint });
     },
     setWanted(wanted: number[]) {
       if (session?.id === id) publish({ ...session, wanted });
@@ -82,8 +106,13 @@ export async function reportError(id: number, message: string) {
   if (session?.id === id) session.onError(message);
 }
 
-export async function reportPage(id: number, index: number, image: string | null) {
-  if (session?.id === id) session.onPage(index, image);
+export async function reportPage(
+  id: number,
+  index: number,
+  image: string | null,
+  text: PdfPageText | null,
+) {
+  if (session?.id === id) session.onPage(index, image, text);
 }
 
 export async function reportDetail(id: number, index: number, image: string) {

@@ -1,4 +1,4 @@
-export type DocumentFormat = 'pdf' | 'epub' | 'docx' | 'text';
+export type DocumentFormat = 'pdf' | 'epub' | 'docx' | 'doc' | 'markdown' | 'text';
 
 /**
  * A place in a document that survives re-pagination, unlike a page number.
@@ -26,6 +26,8 @@ export type DocumentItem = {
   progress: number;
   /** Where the reader left off. Absent until a page has been turned. */
   location?: ReadingLocation;
+  /** Open for reading without having been added to the library. */
+  preview?: boolean;
   /** When the reading position was last saved, in ms since the epoch. */
   readAt?: number;
 };

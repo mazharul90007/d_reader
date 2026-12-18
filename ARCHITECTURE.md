@@ -13,7 +13,7 @@ src/
 │   ├── library/            Document list
 │   ├── reader/
 │   │   ├── core/           Adapter contract, format registry, format detection
-│   │   ├── formats/        One adapter per format: pdf, epub, docx, text
+│   │   ├── formats/        One adapter per format: pdf, epub, docx, doc, markdown, text
 │   │   ├── paginated/      Shared reader for reflowable text: line breaking, pagination
 │   │   └── page-flip/      Format-independent page-turn animation
 │   └── settings/
@@ -39,8 +39,22 @@ src/
 2. ~~Text reader + page-flip animation~~
 3. ~~EPUB reader~~
 4. ~~PDF reader~~ (pdf.js in a DOM component, runs in Expo Go)
-5. Word (.docx) reader
-6. ~~Saved progress~~, reading settings (~~font size~~), ~~color themes~~, bookmarks
+5. ~~Word (.docx, .doc) and Markdown readers~~
+6. ~~Saved progress~~, reading settings (~~font size~~), ~~color themes~~, ~~scroll reading mode~~, bookmarks
+
+## Backup
+
+`services/backup/` exports the books, reading positions and settings as one `.dreader` file and
+merges such a file back in. The file format is described at the top of `backup-service.ts`; change
+`MAGIC` if the format changes incompatibly. Covers are not included, they are extracted again.
+
+## Files on the device
+
+`services/device-files/` lists the PDF, EPUB and text files on the device. On Android this uses the
+"All files access" permission through the local native module in `modules/file-access/`, so it needs
+a development or release build. In Expo Go the module is absent and the section only explains that.
+The section is hidden on iOS, which has no such permission, and on web. Opening a file copies it to a single preview slot in the cache; only "Add" puts it in the
+library.
 
 ## Colors
 
