@@ -1,14 +1,17 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { PdfRendererHost } from '@/features/reader/formats/pdf/pdf-renderer-host';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { pruneReadingLog } from '@/services/reading-goal/reading-goal';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const theme = useTheme();
+  useEffect(pruneReadingLog, []);
   const base = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...base,

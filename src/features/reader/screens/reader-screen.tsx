@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { useReadingTimer } from '@/hooks/use-reading-timer';
 import { documentsRepository } from '@/services/documents/documents-repository';
 import type { DocumentItem } from '@/types/document';
 
@@ -13,6 +14,7 @@ type Result = { id: string; document: DocumentItem | null };
 export function ReaderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [result, setResult] = useState<Result | null>(null);
+  useReadingTimer();
 
   useEffect(() => {
     let active = true;

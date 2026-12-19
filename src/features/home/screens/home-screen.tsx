@@ -17,6 +17,7 @@ import type { DocumentItem } from '@/types/document';
 import { FilesShelf } from '@/features/files/components/files-shelf';
 import { useFileAccessPrompt } from '@/hooks/use-file-access-prompt';
 
+import { ReadingGoalCard } from '../components/reading-goal-card';
 import { ContinueCard } from '../components/continue-card';
 import { EmptyHero } from '../components/empty-hero';
 
@@ -183,6 +184,10 @@ export function HomeScreen() {
 
         <Animated.View entering={enter(4)}>
           <FilesShelf onLibraryChange={refresh} />
+        </Animated.View>
+
+        <Animated.View entering={enter(5)} style={styles.section}>
+          <ReadingGoalCard book={featured} />
         </Animated.View>
       </ScrollView>
     </View>
